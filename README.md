@@ -48,7 +48,7 @@ Ready-made builds are on the [Releases page](../../releases):
 |---|---|
 | `ASCII-Fish-Tank-x86_64.AppImage` | Any Linux x86_64, including NixOS (via `appimage-run`) |
 | `ascii-fish-tank_<version>_amd64.deb` | Ubuntu 20.04+ and Debian 11+ |
-| `ASCII-Fish-Tank-windows-x86_64.exe` | Windows 10/11, 64-bit |
+| `ASCII-Fish-Tank-windows-x86_64.zip` | Windows 10/11, 64-bit (contains the exe) |
 
 ### Ubuntu / Debian
 
@@ -82,7 +82,7 @@ nix-shell -p appimage-run --run "appimage-run ./ASCII-Fish-Tank-x86_64.AppImage"
 
 ### Windows
 
-Download the `.exe` and double-click it. It is a single standalone file (the font is built in) and opens no console window. Your saved fish are stored in `%APPDATA%\.ascii-meer-v2.txt`.
+Download the `.zip`, unzip it and double-click `ASCII-Fish-Tank-windows-x86_64.exe`. The exe is a single standalone file (the font is built in) and opens no console window. Your saved fish are stored in `%APPDATA%\.ascii-meer-v2.txt`.
 
 The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
 
