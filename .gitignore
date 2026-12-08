@@ -1,0 +1,7 @@
+/target
+/dist
+/release
+/result
+*.AppImage
+/packaging/.appimagetool-*
+/packaging/appimage-runtime/target

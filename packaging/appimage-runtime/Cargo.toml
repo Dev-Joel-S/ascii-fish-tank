@@ -1,0 +1,15 @@
+[package]
+name = "appimage-runtime"
+version = "0.1.0"
+edition = "2021"
+description = "Minimale AppImage-Typ-2-Startdatei: entpackt das angehängte Squashfs (ohne FUSE) und startet AppRun"
+
+[dependencies]
+backhand = { version = "0.18", default-features = false, features = ["gzip"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

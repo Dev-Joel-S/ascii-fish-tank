@@ -1,0 +1,137 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>ASCII Meer</title>
+<style>
+  /* Layout: Vollbild-WebGL-Canvas (Rust/WASM) + ein HTML-Namensfeld, damit am Handy die Tastatur aufgeht */
+  :root {
+    --bg: #02060d;
+    --fg: #d6f1ff;
+    --cyan: #5ef0ff;
+    --panel: rgba(4, 18, 30, 0.9);
+    --line: rgba(94, 240, 255, 0.3);
+    --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, Consolas, monospace;
+    color-scheme: dark;
+  }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); overflow: hidden;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+  #glcanvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; background: var(--bg); }
+  .status { position: fixed; inset: 0; display: grid; place-items: center; text-align: center; padding-inline: 24px;
+    font: 500 13px/1.7 var(--mono); color: var(--cyan); pointer-events: none; }
+  .namer { position: fixed; width: 220px; display: grid; gap: 8px; padding: 10px; background: var(--panel);
+    border: 1px solid var(--cyan); border-radius: 8px; box-shadow: 0 0 18px rgba(94, 240, 255, 0.25);
+    -webkit-user-select: text; user-select: text; z-index: 5; }
+  .namer label { font: 500 11px/1 var(--mono); letter-spacing: 0.12em; color: var(--cyan); }
+  .namer input { font: 500 16px/1.2 var(--mono); color: var(--fg); background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--line); border-radius: 5px; padding: 8px; min-width: 0; }
+  .namer .row { display: flex; gap: 8px; }
+  .namer button { flex: 1; font: 500 13px/1 var(--mono); color: var(--fg); background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; cursor: pointer; }
+  .namer .release { color: #ffb0c8; }
+  .namer button:focus-visible, .namer input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+</style>
+
+<canvas id="glcanvas" tabindex="1" aria-label="ASCII-Meer"></canvas>
+<div class="status" id="status">das meer lädt …</div>
+<form class="namer" id="namer" hidden autocomplete="off">
+  <label for="nameInput" id="nameLabel">NAME</label>
+  <input id="nameInput" maxlength="18" spellcheck="false" enterkeyhint="done">
+  <div class="row">
+    <button type="submit">ok</button>
+    <button type="button" class="release" id="release">freilassen</button>
+  </div>
+</form>
+
+<script>{{BUNDLE}}</script>
+<script>
+(() => {
+  const KEY = 'ascii-meer-rust-v2';
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const mem = () => new Uint8Array(wasm_memory.buffer);
+  const namer = document.getElementById('namer'), input = document.getElementById('nameInput');
+  const releaseBtn = document.getElementById('release'), label = document.getElementById('nameLabel');
+  let result = null, open = false;
+  const safeProbe = document.createElement('div');
+  safeProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;pointer-events:none;' +
+    'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.body.appendChild(safeProbe);
+
+  function show(name, x, y, kind) {
+    input.value = name;
+    label.textContent = kind === 0 ? 'NAME DES FISCHS' : 'NAME';
+    releaseBtn.hidden = kind !== 0;
+    namer.hidden = false; open = true;
+    const r = namer.getBoundingClientRect();
+    let top = y - r.height - 20;
+    if (top < 100) top = y + 40;
+    namer.style.left = Math.max(12, Math.min(innerWidth - r.width - 12, x - r.width / 2)) + 'px';
+    namer.style.top = Math.max(12, Math.min(innerHeight - r.height - 12, top)) + 'px';
+    setTimeout(() => { try { input.focus(); input.select(); } catch (e) {} }, 30);
+  }
+  function hide() { namer.hidden = true; open = false; try { input.blur(); } catch (e) {} document.getElementById('glcanvas').focus(); }
+  function finish(r) { if (!open) return; result = r; hide(); }
+
+  namer.addEventListener('submit', e => { e.preventDefault(); finish({ type: 'name', name: input.value.trim() }); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') { e.preventDefault(); finish({ type: 'cancel' }); } });
+  releaseBtn.addEventListener('click', () => finish({ type: 'release' }));
+  document.getElementById('glcanvas').addEventListener('pointerdown', () => { if (open) finish({ type: 'name', name: input.value.trim() }); }, true);
+
+  let lock = null;
+  async function wake() {
+    try { if (!lock && navigator.wakeLock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {}
+  }
+
+  miniquad_add_plugin({
+    name: 'meer', version: 1,
+    register_plugin(io) {
+      const env = io.env;
+      env.meer_storage_set = (p, l) => { try { localStorage.setItem(KEY, dec.decode(mem().slice(p, p + l))); } catch (e) {} };
+      env.meer_storage_get = (p, cap) => {
+        let s = null; try { s = localStorage.getItem(KEY); } catch (e) {}
+        if (!s) return 0;
+        const b = enc.encode(s); if (b.length > cap) return 0;
+        mem().set(b, p); return b.length;
+      };
+      env.meer_tz_offset = () => -new Date().getTimezoneOffset() * 60;
+      env.meer_namer_open = (p, l, x, y, kind) => { result = null; show(dec.decode(mem().slice(p, p + l)), x, y, kind); };
+      env.meer_namer_close = () => { if (open) hide(); };
+      env.meer_namer_poll = (p, cap) => {
+        if (!result) return 0;
+        const r = result; result = null;
+        if (r.type === 'cancel') return -1;
+        if (r.type === 'release') return -2;
+        const b = enc.encode(r.name).slice(0, cap);
+        if (!b.length) return -1;
+        mem().set(b, p); return b.length;
+      };
+      env.meer_wake = () => { wake(); };
+      env.meer_safe_inset = (i) => {
+        const cs = getComputedStyle(safeProbe);
+        const v = parseFloat([cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft][i]) || 0;
+        return Math.min(v, 80);
+      };
+    }
+  });
+
+  const status = document.getElementById('status');
+  try {
+    const bin = atob('{{WASM_B64}}');
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    register_plugins(plugins);
+    WebAssembly.compile(bytes)
+      .then(m => { add_missing_functions_stabs(m); return WebAssembly.instantiate(m, importObject); })
+      .then(inst => {
+        wasm_memory = inst.exports.memory;
+        wasm_exports = inst.exports;
+        init_plugins(plugins);
+        status.hidden = true;
+        document.getElementById('glcanvas').focus();
+        inst.exports.main();
+      })
+      .catch(err => { console.error(err); status.textContent = 'WebAssembly konnte nicht starten: ' + err.message; });
+  } catch (err) {
+    status.textContent = 'WebAssembly konnte nicht starten: ' + err.message;
+  }
+})();
+</script>
