@@ -63,6 +63,7 @@ mod imp {
     pub fn save(s: &str) { let _ = std::fs::write(path(), s); }
     pub fn load() -> Option<String> { std::fs::read_to_string(path()).ok() }
     /// Zeitzone über `date +%z` (Linux/macOS); sonst UTC.
+    #[cfg(not(windows))]
     pub fn tz_offset_seconds() -> f64 {
         let out = std::process::Command::new("date").arg("+%z").output();
         if let Ok(o) = out {
@@ -75,6 +76,18 @@ mod imp {
             }
         }
         0.0
+    }
+
+    /// Zeitzone unter Windows über GetTimeZoneInformation (Sekunden östlich von UTC).
+    #[cfg(windows)]
+    pub fn tz_offset_seconds() -> f64 {
+        #[repr(C)]
+        struct Tzi { bias: i32, std_name: [u16; 32], std_date: [u16; 8], std_bias: i32, dst_name: [u16; 32], dst_date: [u16; 8], dst_bias: i32 }
+        extern "system" { fn GetTimeZoneInformation(p: *mut Tzi) -> u32; }
+        let mut t = Tzi { bias: 0, std_name: [0; 32], std_date: [0; 8], std_bias: 0, dst_name: [0; 32], dst_date: [0; 8], dst_bias: 0 };
+        let id = unsafe { GetTimeZoneInformation(&mut t) };
+        let extra = if id == 2 { t.dst_bias } else { t.std_bias };
+        -((t.bias + extra) as f64) * 60.0
     }
     pub fn namer_supported() -> bool { false }
     pub fn safe_insets() -> [f32; 4] { [0.0; 4] }

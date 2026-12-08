@@ -40,7 +40,53 @@ Food always falls from the top: when the surface is on screen it drops through t
 
 Fish and their names are saved: natively in `~/.ascii-meer-v2.txt`, in the browser in local storage.
 
-## Build and run
+## Download
+
+Ready-made builds are on the [Releases page](../../releases):
+
+| File | For |
+|---|---|
+| `ASCII-Fish-Tank-x86_64.AppImage` | Any Linux x86_64, including NixOS (via `appimage-run`) |
+| `ascii-fish-tank_<version>_amd64.deb` | Ubuntu 20.04+ and Debian 11+ |
+| `ASCII-Fish-Tank-windows-x86_64.exe` | Windows 10/11, 64-bit |
+
+### Ubuntu / Debian
+
+```bash
+sudo apt install ./ascii-fish-tank_<version>_amd64.deb
+ascii-fish-tank
+```
+
+`apt` installs the OpenGL and X11 libraries it needs. The game also appears in the application menu.
+
+### AppImage
+
+```bash
+chmod +x ASCII-Fish-Tank-x86_64.AppImage
+./ASCII-Fish-Tank-x86_64.AppImage
+```
+
+The AppImage uses a small runtime written for this project (`packaging/appimage-runtime`, Rust, statically linked). It unpacks itself to `~/.cache/appimage-ascii-meer/` and needs no FUSE. The program inside is built against glibc 2.31, so it runs on most current Linux systems.
+
+On NixOS, AppImages run through `appimage-run`. Enable it once:
+
+```nix
+programs.appimage = { enable = true; binfmt = true; };
+```
+
+After that you can start the file directly. Without that setting:
+
+```bash
+nix-shell -p appimage-run --run "appimage-run ./ASCII-Fish-Tank-x86_64.AppImage"
+```
+
+### Windows
+
+Download the `.exe` and double-click it. It is a single standalone file (the font is built in) and opens no console window. Your saved fish are stored in `%APPDATA%\.ascii-meer-v2.txt`.
+
+The exe is not code-signed, so Windows SmartScreen may show "Windows protected your PC". Choose **More info**, then **Run anyway**.
+
+## Build from source
 
 ### Native
 
@@ -48,7 +94,7 @@ Fish and their names are saved: natively in `~/.ascii-meer-v2.txt`, in the brows
 cargo run --release
 ```
 
-Developed and tested on Linux x86_64. It needs OpenGL and X11 (Wayland support comes from miniquad but has not been tried). Windows and macOS should work through [miniquad](https://github.com/not-fl3/miniquad) but have not been tried.
+Developed and tested on Linux x86_64. It needs OpenGL and X11 (Wayland support comes from miniquad but has not been tried). macOS should work through [miniquad](https://github.com/not-fl3/miniquad) but has not been tried.
 
 ### Browser (single HTML file)
 
@@ -67,26 +113,17 @@ nix run .
 
 `flake.nix` provides a package, an app and a dev shell for `x86_64-linux`.
 
-### AppImage
+### Release builds
+
+The release files are cross-built on Linux with [zig](https://ziglang.org) and [cargo-zigbuild](https://github.com/rust-cross/cargo-zigbuild) (`pip install ziglang`, `cargo install cargo-zigbuild`):
 
 ```bash
-packaging/build-appimage.sh      # needs rustup, zig, cargo-zigbuild and mksquashfs
-./release/ASCII_Meer-x86_64.AppImage
+packaging/build-appimage.sh   # also needs mksquashfs (squashfs-tools)
+packaging/build-deb.sh
+packaging/build-windows.sh
 ```
 
-The AppImage uses a small runtime written for this project (`packaging/appimage-runtime`, Rust, statically linked). It unpacks itself to `~/.cache/appimage-ascii-meer/` and needs no FUSE. The program inside is built against glibc 2.31, so it runs on most current Linux systems.
-
-On NixOS, AppImages run through `appimage-run`. Enable it once:
-
-```nix
-programs.appimage = { enable = true; binfmt = true; };
-```
-
-After that you can start the file directly. Without that setting:
-
-```bash
-nix-shell -p appimage-run --run "appimage-run ./ASCII_Meer-x86_64.AppImage"
-```
+Results are written to `release/`.
 
 ## How it works
 
@@ -113,6 +150,7 @@ docs/                       screenshots
 - The in-app text (depth zones, creature names, the rename dialog) is German. The crate is called `ascii-meer` (German for "ASCII sea").
 - The glow is rendered at reduced resolution to stay cheap. It has only been tested with software rendering and in headless browsers, not on a range of real GPUs, phones, Windows or macOS.
 - The AppImage has been checked with `appimage-run` from nixpkgs (it recognises and unpacks the file) and started directly. It has not been run on an installed NixOS system.
+- The `.deb` was installed and started on Ubuntu 24.04. The Windows exe is cross-built from Linux (see the release notes for how far it has been tested).
 
 ## License
 

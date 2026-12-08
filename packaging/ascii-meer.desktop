@@ -1,10 +1,10 @@
 [Desktop Entry]
 Type=Application
-Name=ASCII Meer
-GenericName=ASCII-Aquarium
-Comment=Leuchtendes ASCII-Meer mit Strand, Tag und Nacht und Tiefsee
+Name=ASCII Fish Tank
+GenericName=ASCII Aquarium
+Comment=Glowing ASCII ocean you can dive into
 Exec=ascii-meer
 Icon=ascii-meer
 Terminal=false
 Categories=Game;Simulation;
-Keywords=aquarium;fish;ascii;meer;
+Keywords=aquarium;fish;ascii;ocean;

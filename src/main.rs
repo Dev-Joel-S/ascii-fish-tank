@@ -1,5 +1,7 @@
 //! ASCII Meer – leuchtendes ASCII-Meer mit Strand, Tag/Nacht und drei Tiefenzonen.
 //! Läuft nativ (Linux/Windows/macOS) und im Browser (WebAssembly, auch am Handy).
+// Unter Windows kein Konsolenfenster im Release
+#![cfg_attr(all(target_os = "windows", not(debug_assertions)), windows_subsystem = "windows")]
 
 use macroquad::miniquad::{BlendFactor, BlendState, Equation, PipelineParams, UniformType};
 use macroquad::prelude::*;

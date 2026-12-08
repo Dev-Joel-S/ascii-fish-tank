@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Baut ein AppImage (Typ 2) ohne fremde Werkzeuge: eigene Startdatei (packaging/appimage-runtime) + Squashfs.
 #
-#   packaging/build-appimage.sh            -> release/ASCII_Meer-x86_64.AppImage
+#   packaging/build-appimage.sh            -> release/ASCII-Fish-Tank-x86_64.AppImage
 #
 # Braucht: rustup, zig (pip install ziglang), cargo-zigbuild, mksquashfs (Paket squashfs-tools; unter NixOS: nix-shell -p squashfsTools).
 # Das Programm wird gegen glibc 2.31 gebaut. Unter NixOS startet das AppImage über `appimage-run` (oder direkt, siehe README).
@@ -44,7 +44,7 @@ chmod 755 "$APPDIR/AppRun"
 
 mksquashfs "$APPDIR" "$WORK/app.squashfs" -root-owned -noappend -comp gzip -quiet -no-progress
 
-OUT="release/ASCII_Meer-$ARCH.AppImage"
+OUT="release/ASCII-Fish-Tank-$ARCH.AppImage"
 mkdir -p release
 cp "$RUNTIME" "$WORK/runtime"
 # AppImage-Kennung "AI\x02" in den ELF-Kopf (Byte 8-10) schreiben
