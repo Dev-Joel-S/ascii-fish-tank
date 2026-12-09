@@ -123,6 +123,8 @@ packaging/build-deb.sh
 packaging/build-windows.sh
 ```
 
+Results are written to `release/`.
+
 ## How it works
 
 - **Text as graphics.** Every creature is ASCII art drawn glyph by glyph, so bodies can wave along their length and heads can be brighter than tails. The two giants are not sprites: they are sampled per character from analytic shapes with density-based glyph choice (`@#%` for dense parts, `.:` for thin ones), which gives the painted look.
